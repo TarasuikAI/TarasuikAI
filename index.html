@@ -1,0 +1,141 @@
+```html
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TarasuikAI Ultra Dark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #020617;
+            color: #f8fafc;
+        }
+        .chat-container {
+            height: calc(100vh - 180px);
+        }
+        .dot-pulse {
+            display: inline-block;
+            animation: pulse 0.8s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.2; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        .message-appear {
+            animation: slideUp 0.3s cubic-bezier(0, 0, 0.2, 1);
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #1e293b;
+            border-radius: 20px;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .ai-message {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .user-message {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+        }
+        
+        .camera-btn-circle {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1.5px solid rgba(99, 102, 241, 0.4);
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s ease;
+            cursor: pointer;
+        }
+        
+        .camera-btn-circle:active {
+            transform: scale(0.9);
+        }
+
+        .camera-btn-circle svg {
+            width: 24px;
+            height: 24px;
+            color: #94a3b8;
+        }
+
+        .input-wrapper {
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body class="font-sans overflow-hidden">
+
+    <div class="max-w-4xl mx-auto px-4 py-4 h-screen flex flex-col">
+        <!-- Header -->
+        <header class="flex items-center justify-between mb-4 glass-panel p-4 rounded-[2rem]">
+            <div class="flex items-center space-x-3">
+                <div class="w-11 h-11 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-lg">
+                    <span class="text-2xl font-black italic">T</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-slate-100 tracking-tight leading-none">TarasuikAI <span class="text-indigo-400 font-medium">Flash</span></h1>
+                    <p id="statusLabel" class="text-[9px] text-indigo-300 font-bold uppercase tracking-[0.2em] mt-1 opacity-70">GEMINI 2.5 FLASH</p>
+                </div>
+            </div>
+            <button id="clearChat" class="p-2 text-slate-500 hover:text-red-400 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- Chat Area -->
+        <div id="chatBox" class="chat-container overflow-y-auto flex-grow mb-4 space-y-6 pr-2 custom-scrollbar p-2">
+            <div class="flex flex-col items-start message-appear">
+                <div class="ai-message text-slate-200 px-6 py-4 rounded-[2rem] rounded-tl-none max-w-[90%] leading-relaxed">
+                    Використовую Gemini 2.5 Flash для миттєвих відповідей. Чим можу допомогти?
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="relative pb-4">
+            <div id="loadingIndicator" class="hidden absolute -top-10 left-4 text-[10px] font-bold text-indigo-400 bg-slate-900/95 px-3 py-1.5 rounded-full border border-indigo-500/30 flex items-center gap-2">
+                <span class="dot-pulse w-1.5 h-1.5 bg-indigo-400 rounded-full"></span>
+                <span>Генерація...</span>
+            </div>
+
+            <div id="attachmentPreview" class="hidden mb-3 relative inline-block group ml-4">
+                <img id="previewImg" src="" class="h-20 w-20 object-cover rounded-xl border border-indigo-500/30">
+                <button id="removeAttachment" class="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full p-1 shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5">
+                        <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="glass-panel rounded-[2.5rem] border-indigo-500/10 focus-within:border-indigo-500/40">
+                <div class="input-wrapper">
+                    <input type="file" id="cameraInput" accept="image/*" class="hidden">
+                    <button id="cameraBtn" class="camera-btn-circle">
+                        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9 3L7.17 5H4C2.9 5 2 5.9 2 7V19C2 20.1 2.9 21 4 21H20C21.1 21 22 20.1 22 19V7C22 5.9 21.1 5 20 5H16.83L15 3H9ZM12 18C8.69 18 6 15.31 6 12C6 8.69 8.69 6 12 6C15.31 6 18 8.69 18 12C18 15.31 15.31 18 12 18ZM12 8C9.79 8 8 9.79 8 12C8 14.21 9.79 16 12 16C14.21 16 16 14.21 16 12C16 9.79 14.21 8 12 8Z" />
+                        </svg>
+                    </button>
+                    <textarea id="userInput" rows="1" class="flex-grow bg-transparent border-none focus:ring-0 resize-none px-2 py-3 text-slate-100 placeholder-slate-500 font-medium text-sm" placeholder="Запитайте..."></textarea>
+                    <button id="sendBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white w-10 h-10 flex-shrink-0 rounded-full transition-all active:scale-90 flex items-center justify-center shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                            <path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75
